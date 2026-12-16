@@ -1,0 +1,921 @@
+-- SKID HỘ BỐ
+-- ====================================================================
+-- SCRIPT: DUA2DEV_hub - VERSION 1.6.4 (NEW AUTO-TYPING LOADING & LANG SAVE)
+-- COMPATIBLE: VSMART JOY 4 (VOS 4.0) & DELTA X LATEST
+-- ====================================================================
+
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local ContentProvider = game:GetService("ContentProvider")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+
+local Player = Players.LocalPlayer
+local Mouse = Player:GetMouse()
+local playerGui = Player:WaitForChild("PlayerGui")
+
+local function safeDestroy(name, parent)
+    local g = parent:FindFirstChild(name) 
+    if g then g:Destroy() end
+end
+
+safeDestroy("DUA2DEV_hub_Core", CoreGui)
+safeDestroy("AutoTypingOverlay", playerGui)
+safeDestroy("Dua2dev", playerGui)
+
+-- --- TỰ ĐỘNG LƯU / TẢI CÀI ĐẶT NGÔN NGỮ ---
+local SaveFileName = "Dua2devNgonNgu.json"
+
+local function saveLang(tbl)
+    pcall(function()
+        if writefile then
+            writefile(SaveFileName, HttpService:JSONEncode(tbl))
+        end
+    end)
+end
+
+local function loadLang()
+    local data = {lang = "vn"}
+    pcall(function()
+        if readfile and isfile and isfile(SaveFileName) then
+            local raw = readfile(SaveFileName)
+            local ok, dec = pcall(function() return HttpService:JSONDecode(raw) end)
+            if ok and type(dec) == "table" and dec.lang then
+                data = dec
+            end
+        end
+    end)
+    return data
+end
+
+local savedData = loadLang()
+_G.CurrentLang = _G.CurrentLang or (savedData.lang and savedData.lang:upper()) or "VN"
+
+-- --- TẠO MÀN HÌNH LOADING GÕ CHỮ MỚI ---
+local loadingGui = Instance.new("ScreenGui")
+loadingGui.Name = "AutoTypingOverlay"
+loadingGui.IgnoreGuiInset = true
+loadingGui.ResetOnSpawn = false
+loadingGui.Parent = playerGui
+
+local bg = Instance.new("Frame")
+bg.Size = UDim2.new(1,0,1,0)
+bg.Position = UDim2.new(0,0,0,0)
+bg.BackgroundColor3 = Color3.fromRGB(0,0,0)
+bg.BackgroundTransparency = 0
+bg.BorderSizePixel = 0
+bg.Parent = loadingGui
+
+local textLabel = Instance.new("TextLabel")
+textLabel.Size = UDim2.new(1, -20, 1, -20)
+textLabel.Position = UDim2.new(0, 10, 0, 10)
+textLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+textLabel.BackgroundTransparency = 1
+textLabel.TextColor3 = Color3.fromRGB(255, 0, 0)
+textLabel.Font = Enum.Font.Code
+textLabel.TextSize = 16
+textLabel.TextXAlignment = Enum.TextXAlignment.Left
+textLabel.TextYAlignment = Enum.TextYAlignment.Top
+textLabel.TextWrapped = true
+textLabel.Text = ""
+textLabel.Parent = bg
+
+local barContainer = Instance.new("Frame")
+barContainer.AnchorPoint = Vector2.new(0.5, 0.5)
+barContainer.Size = UDim2.new(0.8, 0, 0, 38)
+barContainer.Position = UDim2.new(0.5, 0, 0.5, 0)
+barContainer.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+barContainer.BorderSizePixel = 2
+barContainer.BorderColor3 = Color3.fromRGB(255, 0, 0)
+barContainer.Visible = false
+barContainer.Parent = bg
+
+local barFill = Instance.new("Frame")
+barFill.Size = UDim2.new(0, 0, 1, 0)
+barFill.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+barFill.BorderSizePixel = 0
+barFill.Parent = barContainer
+
+local percentLabel = Instance.new("TextLabel")
+percentLabel.Size = UDim2.new(1, 0, 1, 0)
+percentLabel.BackgroundTransparency = 1
+percentLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+percentLabel.Font = Enum.Font.Code
+percentLabel.TextSize = 18
+percentLabel.Text = "LOADING 0%"
+percentLabel.Parent = barContainer
+
+local textContents = {
+[[
+Dua2/lua Script Gui
+[NETWORK] Connecting to data node...
+[NETWORK] Node found: 192.168.4.12
+[NETWORK] Sending handshake request...
+[AUTH] Session key granted.
+[DOWNLOAD] Retrieving user memory package...
+[DOWNLOAD] Chunk 1/5 complete (6.2 MB)
+[DOWNLOAD] Chunk 2/5 complete (12.4 MB)
+[DOWNLOAD] Chunk 3/5 complete (18.7 MB)
+[DOWNLOAD] Chunk 4/5 complete (24.9 MB)
+[DOWNLOAD] Chunk 5/5 complete (31.1 MB)
+[CHECKSUM] Validating... OK
+[INFO] Data download complete.
+[INFO] Transferring to volatile storage...
+[INFO] Transfer finished. Ready for execution.
+[Wait] Waiting area to run data...
+[DATA] Loading data from player.
+[DATA] Loading functions...
+]],
+
+[[
+Dua2/lua Script Gui
+[DOWNLOAD] :: ██░░░░░░░░░░░░    →   14%
+[DOWNLOAD] :: ███░░░░░░░░░░░    →   27%
+[DOWNLOAD] :: ████░░░░░░░░░░    →   41%
+[DOWNLOAD] :: ██████░░░░░░░░    →   56%
+[DOWNLOAD] :: ████████░░░░░░    →   63%
+[DOWNLOAD] :: █████████░░░░░    →   71%
+[DOWNLOAD] :: ███████████░░░    →   82%
+[DOWNLOAD] :: ████████████░░    →   88%
+[DOWNLOAD] :: ████████████░░    →   89%
+[DOWNLOAD] :: ████████████░░    →   92%
+[DOWNLOAD] :: ████████████░░    →   93%
+[DOWNLOAD] :: ████████████░░    →   94%
+[DOWNLOAD] :: █████████████░    →   95%
+[DOWNLOAD] :: █████████████░    →   97%
+[DOWNLOAD] :: █████████████░    →   98%
+[DOWNLOAD] :: ██████████████    →   99%
+[DOWNLOAD] :: ██████████████    →   100%
+]],
+
+[[
+Dua2/lua Script Gui
+[LOADING]: 0101001010010101011010101010010111100101010100101010010101011010101
+101010100101010010011010101010010111100101010100101010010101011010101
+101010100101010010101011010101010010111100101010100101010010101011
+101010100101010010101011010101010111100101010100101010010101011010101
+101010100101010010101011010101010010111100101010100101010010101011010101
+101010100101010010101011010101010011100101010100101010010101011010101
+10101010010101011010101010010111100101010100101010010101011010101
+1010101001010100101010110101010100101111010100101010010101011010101
+101010100101010010101011010101010010111100101010100101010010101
+101010100101010010101011010101010010111100101010100101010010101011010101
+10101010010101001010101101010101001011110010101010010101001010101101
+1010101001010100101010110101010100101111010101010010101001010101
+101010100101010010101011010101010010111100101010100101010010110101
+1010101001010100101010110101010100011110010101010010101001010101101
+101010010101011010101010010111100101010100101010010101011010101
+0100101010010101011010101010010111100101010100101010010101011010101
+101010100101010010101011010101010010111100101010100101010010101011010
+]],
+
+[[
+Dua2/lua Script Gui
+[LOADING]
+0101011101001010011100101010110011010101011100101010010110101001100110
+221/991/443/20/88/11/552/331/998/441/22/991/55/203/77/889/44/22/991/553
+AF10EE2244B188AA33FA662191C301FA77BC11FE44B102219AC311EE0021F101
+10101010011010101100101101010111001010101101001010111001010100101101
+77/552/88/991/221/003/22/551/442/991/77/44/552/113/203/88/991/22/551/442
+AC39FF22EE109AC311FE8877B144D122CE0021AF10FF2233FA6621F00177BC44
+01101011100101101010100110101011100101011010100110101001101010010101
+991/77/22/889/001/113/551/442/22/77/991/552/88/44/203/442/551/22/991/77
+FA22C91122CE01FA11FE44AC77AB0021FF889A1144B101FA33FA662191C3AF10
+11010010110101101010010110101100101101011100101011010110010110101001
+203/552/88/12/991/445/113/552/22/889/003/77/221/551/442/991/22/33/552/88
+FF22EE10002144B191C301FE6621AF1088AA33FA7777BCF001AA39EE1044B177
+01010111100101011010100110101011001010110101100101111001010101011010
+8/233/99/12/77/444/991/22/55/203/552/33/88/22/991/77/003/551/442/889
+AF10AA39FF2244B111FE002191C377BC662133FA01C288AA002144B1F00111FE
+1110100110101011010010110101110010101111001011010110010111001010101
+]]
+}
+
+-- --- KHỞI TẠO SCREEN GUI HUB CHÍNH ---
+local OriginalLighting = {
+    Ambient = Lighting.Ambient,
+    OutdoorAmbient = Lighting.OutdoorAmbient,
+    ColorShift_Top = Lighting.ColorShift_Top,
+    ColorShift_Bottom = Lighting.ColorShift_Bottom,
+    Brightness = Lighting.Brightness,
+    ClockTime = Lighting.ClockTime,
+    FogEnd = Lighting.FogEnd,
+    FogStart = Lighting.FogStart
+}
+
+local ScreenGui = Instance.new("ScreenGui", CoreGui)
+ScreenGui.Name = "DUA2DEV_hub_Core"
+ScreenGui.ResetOnSpawn = false
+
+-- --- TỪ ĐIỂN DỊCH CHUẨN V1.6.4 ---
+local LangPack = {
+    VN = {
+        Title = "Dua2dev Hub V1.6.4", Tag1 = "Trang chủ", Tag2 = "Hiệu ứng FE", Tag3 = "Giải trí", Tag4 = "Người chơi", Tag5 = "NPC", Tag6 = "Công cụ", Tag7 = "Giao diện", Tag8 = "Thế giới",
+        BtnInvis = "Tàng hình (Chỉ R15) 🟢", BtnInvisLoading = "ĐANG TẢI...", BtnNoFog = "Xóa sương mù", BtnFullbright = "Nhìn trong bóng tối", BtnNoclip = "Xuyên tường", BtnFly = "Kích hoạt bay", BtnSpeed = "Chạy nhanh", BtnInfJump = "Nhảy vô hạn", PlaceholderJump = " Nhập lực nhảy...", BtnAirStand = "Đứng trên không",
+        BtnAnimSpeed = "Animation siêu tốc", BtnFling = "Đá bay người chơi",
+        BtnEntAnim = "Hoạt họa siêu tốc 🍉", BtnEntFling = "Chế độ đá bay 🍉",
+        BtnInfYield = "Vô hạn", BtnTeleport = "Dịch chuyển 🍉", BtnSpectate = "Theo dõi 🍉", BtnBringPlayers = "Gom người chơi thật", BtnPlayerEsp = "Định vị người chơi",
+        BtnNpcEsp = "Định vị NPC", BtnBringNpcs = "Gom tất cả NPC", BtnPrompt = "Tương tác nhanh",
+        BtnGetTpTool = "Lấy dụng cụ dịch chuyển 🍉", BtnDupeTool = "Nhân đôi dụng cụ cầm tay 🍉",
+        BtnXray = "Xray (Client)",
+        ThemeTitle = "--- CHỌN MÀU CHỦ ĐẠO ---", ColorGreen = "Xanh lá", ColorGreenV2 = "Xanh lá v2", ColorRed = "Đỏ", ColorRedV2 = "Đỏ v2", ColorBlue = "Xanh dương", ColorBlueV2 = "Xanh dương v2", ColorPurple = "Tím", ColorPurpleV2 = "Tím v2", ColorYellow = "Vàng", ColorPink = "Hồng", ColorOrange = "Cam", ColorWhite = "Trắng", ColorBlack = "Đen", ColorRainbow = "Cầu vồng"
+    },
+    EN = {
+        Title = "Dua2dev Hub V1.6.4", Tag1 = "Home", Tag2 = "FE Effects", Tag3 = "Entertainment", Tag4 = "Player", Tag5 = "NPC", Tag6 = "Tool", Tag7 = "UI Themes", Tag8 = "World",
+        BtnInvis = "Invisibility (R15 Only) 🟢", BtnInvisLoading = "LOADING...", BtnNoFog = "No Fog", BtnFullbright = "Fullbright", BtnNoclip = "Noclip", BtnFly = "Fly Hack", BtnSpeed = "Speed Hack", BtnInfJump = "Infinite Jump", PlaceholderJump = " Enter jump power...", BtnAirStand = "Air Stand",
+        BtnAnimSpeed = "Fast Animation", BtnFling = "Fling Players",
+        BtnEntAnim = "Super Fast Animation 🍉", BtnEntFling = "Enable Fling Mode 🍉",
+        BtnInfYield = "Infinite Yield", BtnTeleport = "Teleport Tool 🍉", BtnSpectate = "Spectate Player 🍉", BtnBringPlayers = "Bring Real Players", BtnPlayerEsp = "Player ESP",
+        BtnNpcEsp = "NPC ESP", BtnBringNpcs = "Bring All NPCs", BtnPrompt = "Fast Proximity Interact",
+        BtnGetTpTool = "Get Teleport Tool 🍉", BtnDupeTool = "Duplicate Current Held Tool 🍉",
+        BtnXray = "Xray (Client)",
+        ThemeTitle = "--- CHOOSE THEME COLOR ---", ColorGreen = "Green", ColorGreenV2 = "Green v2", ColorRed = "Red", ColorRedV2 = "Red v2", ColorBlue = "Blue", ColorBlueV2 = "Blue v2", ColorPurple = "Purple", ColorPurpleV2 = "Purple v2", ColorYellow = "Yellow", ColorPink = "Pink", ColorOrange = "Orange", ColorWhite = "White", ColorBlack = "Black", ColorRainbow = "Rainbow"
+    }
+}
+
+-- --- HỆ THỐNG MÀU THEME VÀ CHẤM TRÒN BẬT/TẮT XANH LÁ ---
+_G.ThemeMode = _G.ThemeMode or "Rainbow"
+_G.StaticColor = _G.StaticColor or Color3.fromRGB(255, 50, 50)
+local RegistryUIStrokes = {}
+local RegistryThemeDots = {}
+
+local function ApplyThemeColor(object)
+    local stroke = Instance.new("UIStroke", object)
+    stroke.Thickness = 1.8
+    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    table.insert(RegistryUIStrokes, stroke)
+    if _G.ThemeMode == "Static" then stroke.Color = _G.StaticColor end
+end
+
+local function RegisterDot(dot)
+    table.insert(RegistryThemeDots, dot)
+end
+
+task.spawn(function()
+    local hue = 0
+    while task.wait() do
+        local currentColor = _G.StaticColor
+        if _G.ThemeMode == "Rainbow" then
+            hue = hue + 0.008
+            if hue > 1 then hue = 0 end
+            currentColor = Color3.fromHSV(hue, 0.85, 1)
+        end
+        for i = #RegistryUIStrokes, 1, -1 do
+            local stroke = RegistryUIStrokes[i]
+            if stroke and stroke.Parent then stroke.Color = currentColor else table.remove(RegistryUIStrokes, i) end
+        end
+        for i = #RegistryThemeDots, 1, -1 do
+            local dot = RegistryThemeDots[i]
+            if dot and dot.Parent then
+                if dot:GetAttribute("IsActiveToggle") == true then
+                    dot.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+                else
+                    dot.BackgroundColor3 = currentColor
+                end
+            else
+                table.remove(RegistryThemeDots, i)
+            end
+        end
+    end
+end)
+
+-- --- KHUNG MENU CHÍNH ---
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 500, 0, 310)
+MainFrame.Position = UDim2.new(0.5, -250, 0.5, -155)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+MainFrame.BackgroundTransparency = 0.15
+MainFrame.Visible = false
+MainFrame.Draggable = true
+MainFrame.Active = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 14)
+ApplyThemeColor(MainFrame)
+
+-- --- TOPBAR ---
+local TopBar = Instance.new("Frame", MainFrame)
+TopBar.Size = UDim2.new(1, 0, 0, 42)
+TopBar.BackgroundTransparency = 1
+
+local AvatarImage = Instance.new("ImageLabel", TopBar)
+AvatarImage.Size = UDim2.new(0, 28, 0, 28)
+AvatarImage.Position = UDim2.new(0, 10, 0, 7)
+AvatarImage.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+AvatarImage.BackgroundTransparency = 0.2
+Instance.new("UICorner", AvatarImage).CornerRadius = UDim.new(1, 0)
+ApplyThemeColor(AvatarImage)
+
+task.spawn(function()
+    pcall(function()
+        AvatarImage.Image = Players:GetUserThumbnailAsync(Player.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
+    end)
+end)
+
+local TitleMenu = Instance.new("TextLabel", TopBar)
+TitleMenu.Size = UDim2.new(0, 170, 0, 28)
+TitleMenu.Position = UDim2.new(0, 45, 0, 7)
+TitleMenu.BackgroundTransparency = 1
+TitleMenu.Font = Enum.Font.GothamBold
+TitleMenu.TextSize = 13
+TitleMenu.TextColor3 = Color3.fromRGB(255, 60, 60)
+TitleMenu.TextXAlignment = Enum.TextXAlignment.Left
+
+local SearchBox = Instance.new("TextBox", TopBar)
+SearchBox.Size = UDim2.new(0, 200, 0, 26)
+SearchBox.Position = UDim2.new(1, -240, 0, 8)
+SearchBox.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+SearchBox.BackgroundTransparency = 0.3
+SearchBox.Font = Enum.Font.Gotham
+SearchBox.TextSize = 12
+SearchBox.TextColor3 = Color3.fromRGB(220, 220, 220)
+SearchBox.PlaceholderText = "Search Script..."
+SearchBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+SearchBox.Text = ""
+Instance.new("UICorner", SearchBox).CornerRadius = UDim.new(0, 8)
+
+local CloseBtn = Instance.new("TextButton", TopBar)
+CloseBtn.Size = UDim2.new(0, 26, 0, 26)
+CloseBtn.Position = UDim2.new(1, -32, 0, 8)
+CloseBtn.BackgroundTransparency = 1
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 15
+CloseBtn.TextColor3 = Color3.fromRGB(255, 60, 60)
+CloseBtn.Text = "✕"
+
+-- --- SIDEBAR ---
+local Sidebar = Instance.new("ScrollingFrame", MainFrame)
+Sidebar.Size = UDim2.new(0, 115, 1, -50)
+Sidebar.Position = UDim2.new(0, 8, 0, 44)
+Sidebar.BackgroundTransparency = 1
+Sidebar.ScrollBarThickness = 0
+
+local SideLayout = Instance.new("UIListLayout", Sidebar)
+SideLayout.Padding = UDim.new(0, 5)
+SideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+-- --- KHUNG NỘI DUNG TỰ ĐỘNG TÍNH ĐỘ DÀI ---
+local ScrollList = Instance.new("ScrollingFrame", MainFrame)
+ScrollList.Size = UDim2.new(1, -135, 1, -52)
+ScrollList.Position = UDim2.new(0, 128, 0, 44)
+ScrollList.BackgroundTransparency = 1
+ScrollList.ScrollBarThickness = 3
+ScrollList.ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80)
+ScrollList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+ScrollList.CanvasSize = UDim2.new(0, 0, 0, 0)
+
+local GridSetup = Instance.new("UIGridLayout", ScrollList)
+GridSetup.CellSize = UDim2.new(0, 172, 0, 38)
+GridSetup.CellPadding = UDim2.new(0, 6, 0, 8)
+
+-- --- NÚT TOGGLE GUI ---
+local ToggleBtn = Instance.new("TextButton", ScreenGui)
+ToggleBtn.Size = UDim2.new(0, 65, 0, 65)
+ToggleBtn.Position = UDim2.new(0, 20, 0.5, -32)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+ToggleBtn.BackgroundTransparency = 0.1
+ToggleBtn.Visible = false
+ToggleBtn.Draggable = true
+ToggleBtn.Text = ""
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(1, 0)
+ApplyThemeColor(ToggleBtn)
+
+local ToggleIconImage = Instance.new("ImageLabel", ToggleBtn)
+ToggleIconImage.Size = UDim2.new(1, 0, 1, 0)
+ToggleIconImage.Position = UDim2.new(0, 0, 0, 0)
+ToggleIconImage.BackgroundTransparency = 1
+ToggleIconImage.ScaleType = Enum.ScaleType.Fit
+Instance.new("UICorner", ToggleIconImage).CornerRadius = UDim.new(1, 0)
+
+task.spawn(function()
+    local myAssetId = "rbxassetid://107176017057014"
+    local rawUrl = "https://assetdelivery.roblox.com/v1/asset/?id=107176017057014"
+    pcall(function() ContentProvider:PreloadAsync({myAssetId}) end)
+    ToggleIconImage.Image = myAssetId
+    task.wait(1)
+    if ToggleIconImage.ContentState == Enum.ContentState.Error or not ToggleIconImage.IsLoaded then
+        ToggleIconImage.Image = rawUrl
+    end
+end)
+
+local isOpen = false
+local function ToggleMenu()
+    if isOpen then
+        MainFrame:TweenSize(UDim2.new(0, 0, 0, 0), "Out", "Quart", 0.35, true)
+        task.wait(0.35)
+        MainFrame.Visible = false
+    else
+        MainFrame.Visible = true
+        MainFrame.Size = UDim2.new(0, 0, 0, 0)
+        MainFrame:TweenSize(UDim2.new(0, 500, 0, 310), "Out", "Back", 0.4, true)
+    end
+    isOpen = not isOpen
+end
+
+ToggleBtn.MouseButton1Click:Connect(ToggleMenu)
+CloseBtn.MouseButton1Click:Connect(ToggleMenu)
+
+-- --- TẠO NÚT TABS ---
+local CreatedTabs = {}
+local CurrentActiveTag = 1
+
+local function CreateTag(id)
+    local t = Instance.new("TextButton", Sidebar)
+    t.Size = UDim2.new(1, 0, 0, 26)
+    t.BackgroundTransparency = 1
+    t.TextColor3 = Color3.fromRGB(130, 130, 135)
+    t.Font = Enum.Font.GothamBold
+    t.TextSize = 12
+    t.TextXAlignment = Enum.TextXAlignment.Left
+    CreatedTabs[id] = t
+    return t
+end
+
+for i = 1, 9 do CreateTag(i) end
+
+local function ClearScroll()
+    for _, v in pairs(ScrollList:GetChildren()) do
+        if v:IsA("Frame") or v:IsA("TextButton") or v:IsA("TextBox") then v:Destroy() end
+    end
+end
+
+local function AddBtn(text, func, isToggle, initialState)
+    local btnFrame = Instance.new("Frame", ScrollList)
+    btnFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+    btnFrame.BackgroundTransparency = 0.25
+    Instance.new("UICorner", btnFrame).CornerRadius = UDim.new(0, 8)
+    
+    local dot = Instance.new("Frame", btnFrame)
+    dot.Size = UDim2.new(0, 9, 0, 9)
+    dot.Position = UDim2.new(0, 10, 0.5, -4)
+    Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+    
+    if isToggle then
+        dot:SetAttribute("IsActiveToggle", initialState or false)
+    end
+    RegisterDot(dot)
+
+    local btn = Instance.new("TextButton", btnFrame)
+    btn.Size = UDim2.new(1, -24, 1, 0)
+    btn.Position = UDim2.new(0, 24, 0, 0)
+    btn.BackgroundTransparency = 1
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(230, 230, 230)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 10
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.TextTruncate = Enum.TextTruncate.AtEnd
+
+    local currentState = initialState or false
+    btn.MouseButton1Click:Connect(function()
+        if isToggle then
+            currentState = not currentState
+            dot:SetAttribute("IsActiveToggle", currentState)
+            func(currentState, btn, dot)
+        else
+            func(btn, dot)
+        end
+    end)
+    return btnFrame
+end
+
+local function HighlightTab(activeId)
+    for id, tabBtn in pairs(CreatedTabs) do
+        if id == activeId then
+            tabBtn.TextColor3 = Color3.fromRGB(255, 60, 60)
+        elseif id ~= 9 then
+            tabBtn.TextColor3 = Color3.fromRGB(120, 120, 125)
+        end
+    end
+end
+
+-- --- HÀM FLING GHOST VELOCITY CHUẨN ---
+local function ExecuteUltraFastFling(statusVar)
+    task.spawn(function()
+        local oldVel = Vector3.new(0, 0, 0)
+        while statusVar() do
+            RunService.Heartbeat:Wait()
+            local char = Player.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+            if hrp and hum then
+                hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+                hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+
+                oldVel = hrp.AssemblyLinearVelocity
+                hrp.AssemblyLinearVelocity = Vector3.new(100000, 100000, 100000)
+
+                RunService.RenderStepped:Wait()
+                if hrp then
+                    hrp.AssemblyLinearVelocity = oldVel
+                end
+            end
+        end
+
+        if Player.Character and Player.Character:FindFirstChild("HumanoidRootPart") then
+            Player.Character.HumanoidRootPart.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        end
+    end)
+end
+
+-- --- NỘI DUNG TẤT CẢ TAGS ---
+local LoadTag = {}
+
+-- [TAG 1: Trang chủ]
+LoadTag[1] = function()
+    ClearScroll()
+    HighlightTab(1)
+    local text = LangPack[_G.CurrentLang]
+
+    AddBtn(text.BtnInvis, function(btn)
+        btn.Text = text.BtnInvisLoading
+        task.spawn(function()
+            pcall(function() loadstring(game:HttpGet("https://pastefy.app/N7OhsEzA/raw", true))() end)
+        end)
+        task.wait(1)
+        btn.Text = text.BtnInvis
+        ToggleMenu()
+    end, false)
+
+    AddBtn(text.BtnNoFog, function(state)
+        _G.NoFogStatus = state
+        if not state then
+            Lighting.FogStart = OriginalLighting.FogStart
+            Lighting.FogEnd = OriginalLighting.FogEnd
+        end
+    end, true, _G.NoFogStatus)
+
+    AddBtn(text.BtnFullbright, function(state)
+        _G.FullbrightStatus = state
+    end, true, _G.FullbrightStatus)
+
+    AddBtn(text.BtnNoclip, function(state)
+        _G.NoclipStatus = state
+        if not state and Player.Character then
+            for _, part in pairs(Player.Character:GetDescendants()) do
+                if part:IsA("BasePart") then part.CanCollide = true end
+            end
+        end
+    end, true, _G.NoclipStatus)
+
+    AddBtn(text.BtnFly, function() loadstring(game:HttpGet("https://pastefy.app/zs7pJBLU/raw", true))() end, false)
+
+    AddBtn(text.BtnSpeed, function()
+        _G.SpeedStatus = not _G.SpeedStatus
+        loadstring(game:HttpGet("https://pastefy.app/G0RN6p9C/raw", true))()
+    end, false)
+
+    AddBtn(text.BtnInfJump, function(state)
+        _G.JumpStatus = state
+    end, true, _G.JumpStatus)
+
+    local JumpInputFrame = Instance.new("Frame", ScrollList)
+    JumpInputFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+    JumpInputFrame.BackgroundTransparency = 0.25
+    Instance.new("UICorner", JumpInputFrame).CornerRadius = UDim.new(0, 8)
+
+    local JumpInput = Instance.new("TextBox", JumpInputFrame)
+    JumpInput.Size = UDim2.new(1, -10, 1, 0)
+    JumpInput.Position = UDim2.new(0, 5, 0, 0)
+    JumpInput.BackgroundTransparency = 1
+    JumpInput.PlaceholderText = text.PlaceholderJump
+    JumpInput.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+    JumpInput.TextColor3 = Color3.new(1, 1, 1)
+    JumpInput.Font = Enum.Font.GothamBold
+    JumpInput.TextSize = 10
+    JumpInput.Text = ""
+    JumpInput.FocusLost:Connect(function()
+        local val = tonumber(JumpInput.Text)
+        if val and Player.Character and Player.Character:FindFirstChild("Humanoid") then
+            Player.Character.Humanoid.JumpPower = val
+            Player.Character.Humanoid.UseJumpPower = true
+        end
+    end)
+
+    AddBtn(text.BtnAirStand, function() loadstring(game:HttpGet("https://pastefy.app/YaGjnt4Y/raw", true))() end, false)
+end
+
+-- [TAG 2: Hiệu ứng FE]
+LoadTag[2] = function()
+    ClearScroll()
+    HighlightTab(2)
+    local text = LangPack[_G.CurrentLang]
+    AddBtn(text.BtnAnimSpeed, function() loadstring(game:HttpGet("https://pastefy.app/zOYDdIjT/raw"))() end, false)
+    AddBtn(text.BtnFling, function(state)
+        _G.FlingStatus = state
+        if _G.FlingStatus then
+            ExecuteUltraFastFling(function() return _G.FlingStatus end)
+        end
+    end, true, _G.FlingStatus)
+end
+
+-- [TAG 3: Giải trí]
+LoadTag[3] = function()
+    ClearScroll()
+    HighlightTab(3)
+    local text = LangPack[_G.CurrentLang]
+    AddBtn(text.BtnEntAnim, function() loadstring(game:HttpGet("https://pastefy.app/zOYDdIjT/raw"))() end, false)
+    AddBtn(text.BtnEntFling, function(state)
+        _G.EntertainmentFling = state
+        if _G.EntertainmentFling then
+            ExecuteUltraFastFling(function() return _G.EntertainmentFling end)
+        end
+    end, true, _G.EntertainmentFling)
+end
+
+-- [TAG 4: Người chơi]
+LoadTag[4] = function()
+    ClearScroll()
+    HighlightTab(4)
+    local text = LangPack[_G.CurrentLang]
+    AddBtn(text.BtnInfYield, function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Edgeiy/InfiniteYield/master/source"))() end, false)
+    AddBtn(text.BtnTeleport, function() loadstring(game:HttpGet("https://pastefy.app/HQgmNDHB/raw"))() end, false)
+    AddBtn(text.BtnSpectate, function() loadstring(game:HttpGet("https://pastefy.app/bsZhTDRD/raw"))() end, false)
+    AddBtn(text.BtnBringPlayers, function()
+        local pRoot = Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+        if pRoot then
+            for _, p in pairs(Players:GetPlayers()) do
+                if p ~= Player and p:IsA("Player") and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    p.Character.HumanoidRootPart.CFrame = pRoot.CFrame * CFrame.new(0, 0, -4)
+                end
+            end
+        end
+    end, false)
+    AddBtn(text.BtnPlayerEsp, function(state)
+        _G.PlayerEspStatus = state
+        if _G.PlayerEspStatus then
+            task.spawn(function()
+                while _G.PlayerEspStatus do
+                    for _, p in pairs(Players:GetPlayers()) do
+                        if p ~= Player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                            local root = p.Character.HumanoidRootPart
+                            if not root:FindFirstChild("PlayerEspBox") then
+                                local box = Instance.new("BoxHandleAdornment")
+                                box.Name = "PlayerEspBox" box.Size = p.Character:GetExtentsSize() + Vector3.new(0.3, 0.3, 0.3)
+                                box.Color3 = Color3.fromRGB(0, 255, 0) box.AlwaysOnTop = true box.ZIndex = 5 box.Transparency = 0.6 box.Adornee = root box.Parent = root
+                                local bgui = Instance.new("BillboardGui") bgui.Name = "PlayerEspName" bgui.Size = UDim2.new(0, 200, 0, 50) bgui.AlwaysOnTop = true bgui.Parent = root
+                                local tl = Instance.new("TextLabel", bgui) tl.Size = UDim2.new(1, 0, 1, 0) tl.BackgroundTransparency = 1 tl.Text = "[PLAYER] " .. p.Name tl.TextColor3 = Color3.fromRGB(255, 255, 255) tl.Font = Enum.Font.GothamBold tl.TextSize = 14
+                            end
+                        end
+                    end
+                    task.wait(1)
+                end
+            end)
+        else
+            for _, p in pairs(Players:GetPlayers()) do
+                if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    local root = p.Character.HumanoidRootPart
+                    if root:FindFirstChild("PlayerEspBox") then root.PlayerEspBox:Destroy() end
+                    if root:FindFirstChild("PlayerEspName") then root.PlayerEspName:Destroy() end
+                end
+            end
+        end
+    end, true, _G.PlayerEspStatus)
+end
+
+-- [TAG 5: NPC]
+LoadTag[5] = function()
+    ClearScroll()
+    HighlightTab(5)
+    local text = LangPack[_G.CurrentLang]
+    AddBtn(text.BtnNpcEsp, function(state)
+        _G.NpcEspStatus = state
+        if _G.NpcEspStatus then
+            task.spawn(function()
+                while _G.NpcEspStatus do
+                    for _, v in pairs(workspace:GetDescendants()) do
+                        if v:IsA("Model") and v:FindFirstChild("Humanoid") and not Players:GetPlayerFromCharacter(v) then
+                            if v:FindFirstChild("HumanoidRootPart") and not v.HumanoidRootPart:FindFirstChild("NpcEspBox") then
+                                local box = Instance.new("BoxHandleAdornment")
+                                box.Name = "NpcEspBox" box.Size = v:GetExtentsSize() + Vector3.new(0.3, 0.3, 0.3)
+                                box.Color3 = Color3.fromRGB(0, 255, 255) box.AlwaysOnTop = true box.ZIndex = 5 box.Transparency = 0.6 box.Adornee = v.HumanoidRootPart box.Parent = v.HumanoidRootPart
+                                local bgui = Instance.new("BillboardGui") bgui.Name = "NpcEspName" bgui.Size = UDim2.new(0, 200, 0, 50) bgui.AlwaysOnTop = true bgui.Parent = v.HumanoidRootPart
+                                local tl = Instance.new("TextLabel", bgui) tl.Size = UDim2.new(1, 0, 1, 0) tl.BackgroundTransparency = 1 tl.Text = "[NPC] " .. v.Name tl.TextColor3 = Color3.fromRGB(255, 255, 255) tl.Font = Enum.Font.GothamBold tl.TextSize = 14
+                            end
+                        end
+                    end
+                    task.wait(1)
+                end
+            end)
+        else
+            for _, v in pairs(workspace:GetDescendants()) do
+                if v:IsA("Model") and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") then
+                    if v.HumanoidRootPart:FindFirstChild("NpcEspBox") then v.HumanoidRootPart.NpcEspBox:Destroy() end
+                    if v.HumanoidRootPart:FindFirstChild("NpcEspName") then v.HumanoidRootPart.NpcEspName:Destroy() end
+                end
+            end
+        end
+    end, true, _G.NpcEspStatus)
+
+    AddBtn(text.BtnBringNpcs, function()
+        local pRoot = Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+        if pRoot then
+            for _, v in pairs(workspace:GetDescendants()) do
+                if v:IsA("Model") and v:FindFirstChild("Humanoid") and not Players:GetPlayerFromCharacter(v) then
+                    local npcRoot = v:FindFirstChild("HumanoidRootPart")
+                    if npcRoot then npcRoot.CFrame = pRoot.CFrame * CFrame.new(0, 0, -5) end
+                end
+            end
+        end
+    end, false)
+
+    AddBtn(text.BtnPrompt, function(state)
+        _G.FastPromptEnabled = state
+        if _G.FastPromptEnabled then
+            task.spawn(function()
+                while _G.FastPromptEnabled do
+                    for _, prompt in pairs(workspace:GetDescendants()) do
+                        if prompt:IsA("ProximityPrompt") then prompt.HoldDuration = 0 end
+                    end
+                    task.wait(0.5)
+                end
+            end)
+        end
+    end, true, _G.FastPromptEnabled)
+end
+
+-- [TAG 6: Công cụ]
+LoadTag[6] = function()
+    ClearScroll()
+    HighlightTab(6)
+    local text = LangPack[_G.CurrentLang]
+    AddBtn(text.BtnGetTpTool, function()
+        local t = Instance.new("Tool") t.Name = "TP 🍉" t.RequiresHandle = false t.Parent = Player.Backpack
+        t.Activated:Connect(function() Player.Character.HumanoidRootPart.CFrame = CFrame.new(Mouse.Hit.p + Vector3.new(0, 3, 0)) end)
+    end, false)
+    AddBtn(text.BtnDupeTool, function()
+        local character = Player.Character local backpack = Player.Backpack
+        if character then
+            local currentTool = character:FindFirstChildOfClass("Tool")
+            if currentTool then currentTool:Clone().Parent = backpack
+            else local backupTool = backpack:FindFirstChildOfClass("Tool") if backupTool then backupTool:Clone().Parent = backpack end end
+        end
+    end, false)
+end
+
+-- [TAG 7: Giao diện]
+LoadTag[7] = function()
+    ClearScroll()
+    HighlightTab(7)
+    local text = LangPack[_G.CurrentLang]
+    
+    local function CreateColorSelector(btnText, color, isRainbow)
+        AddBtn(btnText, function()
+            if isRainbow then _G.ThemeMode = "Rainbow" else _G.ThemeMode = "Static" _G.StaticColor = color end
+        end, false)
+    end
+
+    CreateColorSelector(text.ColorGreen, Color3.fromRGB(0, 180, 0), false)
+    CreateColorSelector(text.ColorGreenV2, Color3.fromRGB(0, 255, 100), false)
+    CreateColorSelector(text.ColorRed, Color3.fromRGB(180, 0, 0), false)
+    CreateColorSelector(text.ColorRedV2, Color3.fromRGB(255, 50, 0), false)
+    CreateColorSelector(text.ColorBlue, Color3.fromRGB(0, 100, 255), false)
+    CreateColorSelector(text.ColorBlueV2, Color3.fromRGB(0, 230, 255), false)
+    CreateColorSelector(text.ColorPurple, Color3.fromRGB(140, 0, 200), false)
+    CreateColorSelector(text.ColorPurpleV2, Color3.fromRGB(190, 60, 255), false)
+    CreateColorSelector(text.ColorYellow, Color3.fromRGB(255, 255, 0), false)
+    CreateColorSelector(text.ColorPink, Color3.fromRGB(255, 120, 180), false)
+    CreateColorSelector(text.ColorOrange, Color3.fromRGB(255, 130, 0), false)
+    CreateColorSelector(text.ColorWhite, Color3.fromRGB(255, 255, 255), false)
+    CreateColorSelector(text.ColorBlack, Color3.fromRGB(30, 30, 30), false)
+    CreateColorSelector(text.ColorRainbow, nil, true)
+end
+
+-- [TAG 8: Thế giới]
+LoadTag[8] = function()
+    ClearScroll()
+    HighlightTab(8)
+    local text = LangPack[_G.CurrentLang]
+    
+    AddBtn(text.BtnXray, function()
+        loadstring(game:HttpGet("https://pastefy.app/rvf5Rrd3/raw", true))()
+    end, false)
+end
+
+-- --- CẬP NHẬT NGÔN NGỮ & LƯU FILE ---
+local function UpdateUI_Language()
+    local text = LangPack[_G.CurrentLang]
+    TitleMenu.Text = text.Title
+    CreatedTabs[1].Text = text.Tag1
+    CreatedTabs[2].Text = text.Tag2
+    CreatedTabs[3].Text = text.Tag3
+    CreatedTabs[4].Text = text.Tag4
+    CreatedTabs[5].Text = text.Tag5
+    CreatedTabs[6].Text = text.Tag6
+    CreatedTabs[7].Text = text.Tag7
+    CreatedTabs[8].Text = text.Tag8
+    CreatedTabs[9].Text = "LANG: " .. _G.CurrentLang
+    CreatedTabs[9].TextColor3 = Color3.fromRGB(0, 220, 255)
+
+    LoadTag[CurrentActiveTag]()
+end
+
+for i = 1, 8 do
+    CreatedTabs[i].MouseButton1Click:Connect(function()
+        CurrentActiveTag = i
+        LoadTag[i]()
+    end)
+end
+
+CreatedTabs[9].MouseButton1Click:Connect(function()
+    if _G.CurrentLang == "VN" then _G.CurrentLang = "EN" else _G.CurrentLang = "VN" end
+    saveLang({lang = _G.CurrentLang:lower()})
+    UpdateUI_Language()
+end)
+
+SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+    local filter = SearchBox.Text:lower()
+    for _, item in pairs(ScrollList:GetChildren()) do
+        if item:IsA("Frame") then
+            local btn = item:FindFirstChildOfClass("TextButton")
+            if btn then
+                item.Visible = (filter == "" or btn.Text:lower():find(filter) ~= nil)
+            end
+        end
+    end
+end)
+
+UserInputService.JumpRequest:Connect(function()
+    if _G.JumpStatus and Player.Character and Player.Character:FindFirstChildOfClass("Humanoid") then
+        Player.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+-- --- XỬ LÝ NOCLIP & LIGHTING FRAME ---
+RunService.Stepped:Connect(function()
+    if _G.NoclipStatus and Player.Character then
+        for _, part in pairs(Player.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if _G.NoFogStatus then
+        Lighting.FogStart = 9e9
+        Lighting.FogEnd = 9e9
+        for _, v in pairs(Lighting:GetChildren()) do
+            if v:IsA("Atmosphere") or v:IsA("DepthOfFieldEffect") then v.Density = 0 end
+        end
+    end
+
+    if _G.FullbrightStatus then
+        Lighting.Ambient = Color3.new(1, 1, 1)
+        Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
+        Lighting.ColorShift_Top = Color3.new(1, 1, 1)
+    else
+        Lighting.Ambient = OriginalLighting.Ambient
+        Lighting.OutdoorAmbient = OriginalLighting.OutdoorAmbient
+        Lighting.ColorShift_Top = OriginalLighting.ColorShift_Top
+    end
+end)
+
+-- --- TIẾN TRÌNH TẢI LOADING GÕ CHỮ MỚI (CHUẨN 10 GIÂY) ---
+task.spawn(function()
+    -- 1. Gõ toàn bộ chữ siêu mượt trong ~5 giây
+    local typingDuration = 5.0
+    local timePerPage = typingDuration / #textContents
+
+    for _, content in ipairs(textContents) do
+        textLabel.Text = ""
+        local len = #content
+        local step = math.max(1, math.floor(len / 25))
+        
+        for i = 1, len, step do
+            textLabel.Text = string.sub(content, 1, i)
+            task.wait(0.015)
+        end
+        textLabel.Text = content
+        task.wait(0.2)
+    end
+
+    -- 2. Hiện thanh Loading Bar to ở CHÍNH GIỮA MÀN HÌNH đếm 1% -> 100% (~4 giây)
+    barContainer.Visible = true
+    for i = 1, 100 do
+        barFill.Size = UDim2.new(i / 100, 0, 1, 0)
+        percentLabel.Text = "LOADING " .. i .. "%"
+        task.wait(0.04)
+    end
+
+    -- 3. Mờ dần biến mất trong 1s
+    local tweenInfo = TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    TweenService:Create(bg, tweenInfo, {BackgroundTransparency = 1}):Play()
+    TweenService:Create(textLabel, tweenInfo, {TextTransparency = 1}):Play()
+    TweenService:Create(barContainer, tweenInfo, {BackgroundTransparency = 1}):Play()
+    TweenService:Create(barFill, tweenInfo, {BackgroundTransparency = 1}):Play()
+    TweenService:Create(percentLabel, tweenInfo, {TextTransparency = 1}):Play()
+
+    task.wait(1)
+    loadingGui:Destroy()
+
+    -- 4. Kích hoạt Menu Hub chính sau khi hoàn tất
+    ToggleBtn.Visible = true
+    MainFrame.Visible = true
+    MainFrame.Size = UDim2.new(0, 500, 0, 310)
+    isOpen = true
+    UpdateUI_Language()
+end)
